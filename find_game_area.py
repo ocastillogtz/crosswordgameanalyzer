@@ -249,6 +249,39 @@ def find_play_area(
 
     return warped
 
+def test_find_play_area(
+    image_path: str,
+    brightness: int = 90,
+    gaussian_blur_mask_size: int = 5,
+    threshold_for_binarization: int = 160,
+    thresholding_mode: bool = False,
+):
+    """
+    Developer-only debug function.
+    Displays the warped play area for visual inspection.
+    """
+
+    with open(image_path, "rb") as f:
+        image_bytes = f.read()
+
+    result = find_play_area(
+        image_bytes=image_bytes,
+        brightness=brightness,
+        gaussian_blur_mask_size=gaussian_blur_mask_size,
+        threshold_for_binarization=threshold_for_binarization,
+        thresholding_mode=thresholding_mode,
+    )
+
+    if result is None:
+        print("❌ Play area not detected")
+        return
+
+    cv2.imshow("Warped Play Area", result)
+    cv2.waitKey(0)
+    cv2.destroyAllWindows()
+
+    return result
+
 def draw_grid(image, cell_size=50, x_offset=0, y_offset=0,
               color=(0, 255, 0), thickness=1, show=True):
     """
@@ -338,9 +371,10 @@ def extract_grid_cells(image, cell_size, x_offset=0, y_offset=0, grid_size=15):
 
 
 if __name__ == "__main__":
-    image_path = "background_image_sample_1.png"
-    with open(image_path, 'rb') as file:
-        byte_array = bytearray(file.read())
-        find_play_area(byte_array, brightness=PHOTOSHOP_BRIGHTNESS_LEVEL_FOR_AREA_FIND,
-                       gaussian_blur_mask_size=GAUSSIAN_BLUR_MASK_SIZE,
-                       threshold_for_binarization=180, test_mode=True, thresholding_mode=False)
+    logging.basicConfig(
+        level=logging.DEBUG,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+    image_path = "./test_images/test1.jpg"
+
+    test_find_play_area(image_path,threshold_for_binarization=200, thresholding_mode=False)

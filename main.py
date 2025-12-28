@@ -1,12 +1,14 @@
 import json
 import os
-from fastapi import FastAPI, UploadFile, File, Body
+from train_and_val import load_model
+from fastapi import FastAPI, UploadFile, File, Form, Body
 from fastapi.middleware.cors import CORSMiddleware
 from dataclasses import dataclass, asdict
 from typing import Dict, Any
 import base64
 import cv2
 from find_game_area import find_play_area
+from detect import multi_scale_detect_from_bytes, detections_to_grid
 import logging
 
 # ----------------------------------------------------
@@ -84,31 +86,54 @@ def get_default_grid():
 # Upload Endpoint
 # ----------------------------------------------------
 @app.post("/upload_foto")
-async def upload_foto(file: UploadFile = File(...)):
+async def upload_foto(
+    file: UploadFile = File(...),
+    threshold: int | None = Form(None)
+):
 
     image_bytes = await file.read()
 
-    # Example thresholds
-    thresholds = [80, 140, 210]
-    versions = []
+    # ---------------------------------
+    # MODE 1: preview (no threshold)
+    # ---------------------------------
+    if threshold is None:
+        logging.debug("There was no Threshold")
+        thresholds = [120, 180, 210]
+        previews = []
 
-    for t in thresholds:
-        processed = find_play_area(image_bytes, threshold_for_binarization=t,thresholding_mode=False)
+        for t in thresholds:
+            processed = find_play_area(image_bytes, threshold_for_binarization=t,thresholding_mode=False)
+            _, buf = cv2.imencode(".png", processed)
+            previews.append({
+                "threshold": t,
+                "image_b64": base64.b64encode(buf).decode()
+            })
 
-        # Encode processed image to PNG base64
-        _, buffer = cv2.imencode(".png", processed)
-        b64 = base64.b64encode(buffer).decode("utf-8")
+        return {
+            "mode": "preview",
+            "versions": previews
+        }
 
-        versions.append({
-            "threshold": t,
-            "image_b64": b64
-        })
+    # ---------------------------------
+    # MODE 2: final detection
+    # ---------------------------------
+    logging.debug("There is a Threshold and that's: " + str(threshold))
+    detections, image = multi_scale_detect_from_bytes(
+        model=load_model(),
+        image_bytes=image_bytes,
+        threshold=0.85
+    )
 
-    # return the 3 options to frontend
+    grid = detections_to_grid(
+        detections,
+        image_width=image.width,
+        image_height=image.height
+    )
+
     return {
-        "message": "Image processed",
-        "versions": versions,
-        "grid": load_default_grid()
+        "mode": "final",
+        "threshold_used": threshold,
+        "grid": grid
     }
 # ----------------------------------------------------
 # Analyze Endpoint
@@ -125,7 +150,15 @@ async def analyze_board(
     """
 
     grid = payload.get("grid", {})
+
+
+    with open("grid_sample1ok.json", "w", encoding="utf-8") as f:
+        json.dump(grid, f, indent=4)
+
     letters = payload.get("letters", "")
+
+    logging.debug("Received the grind: " + str(grid))
+    logging.debug("Received the letters: " + letters)
 
     return {
         "status": "OK",
