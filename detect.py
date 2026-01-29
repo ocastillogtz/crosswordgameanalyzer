@@ -5,9 +5,11 @@ from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
 import torchvision.transforms as T
 import numpy as np
+import cv2
 from train_and_val import load_model
-from find_game_area import find_play_area,test_find_play_area
+from find_game_area import find_play_area
 import logging
+from grid import grid_from_json
 
 def non_max_suppression(detections, iou_threshold=0.3):
     """Simple NMS for overlapping boxes"""
@@ -52,7 +54,7 @@ def non_max_suppression(detections, iou_threshold=0.3):
 def multi_scale_detect_from_file(
     model,
     image_path,
-    window_size=64,
+    window_size=50,
     stride=16,
     scales=[0.5, 0.75, 1.0, 1.25, 1.5],
     threshold=0.85,
@@ -126,20 +128,176 @@ def multi_scale_detect_from_file(
     return detections_nms, draw_image
 
 
-
-def multi_scale_detect_from_bytes(
+def multi_scale_detect_batches(
     model,
-    image_bytes,
-    window_size=64,
-    stride=16,
-    scales=[0.5, 0.75, 1.0, 1.25, 1.5],
-    threshold=0.85
+    image_input,
+    window_size=50,
+    stride=6,
+    scales=[0.95, 0.98, 1.0, 1.02, 1.05],
+    threshold=0.82,
+    offset=20,
+    batch_size=256,
+    debug: bool = False,
 ):
-    device = next(model.parameters()).device
+    # -------------------------
+    # Normalize input
+    # -------------------------
+    if isinstance(image_input, Image.Image):
+        img = image_input.convert("RGB")
 
-    # Load image from bytes
-    image_orig = Image.open(BytesIO(image_bytes)).convert("RGB")
-    W_orig, H_orig = image_orig.size
+    elif isinstance(image_input, np.ndarray):
+        if image_input.ndim != 3 or image_input.shape[2] != 3:
+            raise ValueError("Expected BGR image with 3 channels")
+        img = Image.fromarray(cv2.cvtColor(image_input, cv2.COLOR_BGR2RGB))
+
+    elif isinstance(image_input, (bytes, bytearray)):
+        nparr = np.frombuffer(image_input, np.uint8)
+        cv_img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        if cv_img is None:
+            raise ValueError("Could not decode image bytes")
+        img = Image.fromarray(cv2.cvtColor(cv_img, cv2.COLOR_BGR2RGB))
+
+    else:
+        raise TypeError(f"Invalid image_input type: {type(image_input)}")
+
+    device = next(model.parameters()).device
+    model.eval()
+
+    width_orig, height_origin = img.size
+    logging.debug(f"Image size: {width_orig}x{height_origin}")
+
+    transform = T.Compose([
+        T.Grayscale(1),
+        T.Resize((window_size, window_size)),
+        T.ToTensor(),
+        T.Normalize((0.5,), (0.5,))
+    ])
+
+    detections = []
+
+    batch_tensors = []
+    batch_meta = []  # (x, y, scale)
+
+    def flush_batch():
+        """
+        Reset the batch, only after saving the detections
+
+        :return:
+        """
+        if not batch_tensors:
+            return
+
+        batch = torch.stack(batch_tensors).to(device)
+
+        use_amp = device.type == "cuda"
+
+        with torch.no_grad():
+            with torch.amp.autocast('cuda',enabled=use_amp):
+                logits = model(batch)
+                probs = torch.softmax(logits, dim=1)
+                confs, classes = torch.max(probs, dim=1)
+
+        for conf, cls, meta in zip(confs, classes, batch_meta):
+            conf = conf.item()
+            cls = cls.item()
+            x, y, scale = meta
+
+            if conf >= threshold and cls != 0:
+                detections.append({
+                    "x": int(x / scale),
+                    "y": int(y / scale),
+                    "size": int(window_size / scale),
+                    "symbol_class": cls,
+                    "confidence": conf,
+                })
+
+        batch_tensors.clear()
+        batch_meta.clear()
+
+    # -------------------------
+    # load the batches with sliding window
+    # -------------------------
+    for scale in scales:
+        W_scaled, H_scaled = int(width_orig * scale), int(height_origin * scale)
+        image_scaled = img.resize((W_scaled, H_scaled), Image.BILINEAR)
+
+        for y in range(0, H_scaled - window_size + 1, stride):
+            for x in range(0, W_scaled - window_size + 1, stride):
+
+                # this is the window image
+                crop = image_scaled.crop((
+                    x + offset,
+                    y + offset,
+                    x + offset + window_size,
+                    y + offset + window_size
+                ))
+
+                if debug:
+                    crop_np = cv2.cvtColor(np.array(crop), cv2.COLOR_RGB2BGR)
+                    cv2.imshow("Sliding Window", crop_np)
+                    cv2.waitKey(50)
+                    cv2.destroyWindow("Sliding Window")
+
+                #create the tensor of the window
+                tensor = transform(crop)
+                #add it to the batch
+                batch_tensors.append(tensor)
+                # don't forget to add the metadata of the window otherwise we won't know where it came from.
+                batch_meta.append((x, y, scale))
+
+                # when the batch is complete, then we go to flush(In flush we match and then we empty the batches).
+                if len(batch_tensors) >= batch_size:
+                    flush_batch()
+
+    # Flush remaining windows
+    flush_batch()
+
+    if debug:
+        cv2.destroyAllWindows()
+
+    detections_nms = non_max_suppression(detections)
+    return detections_nms, img
+
+
+
+
+def multi_scale_detect(
+    model,
+    image_input,
+    window_size=50,
+    stride=6,
+    scales=[0.95, 0.98, 1.0, 1.02, 1.05],
+    threshold=0.82,
+    offset=20,
+    debug: bool = False
+):
+    # -------------------------
+    # Normalize input to PIL Image
+    # -------------------------
+    if isinstance(image_input, Image.Image):
+        img = image_input.convert("RGB")
+
+    elif isinstance(image_input, np.ndarray):
+        if image_input.ndim != 3 or image_input.shape[2] != 3:
+            raise ValueError("Expected BGR image with 3 channels")
+        img = Image.fromarray(cv2.cvtColor(image_input, cv2.COLOR_BGR2RGB))
+
+    elif isinstance(image_input, (bytes, bytearray)):
+        nparr = np.frombuffer(image_input, np.uint8)
+        cv_img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        if cv_img is None:
+            raise ValueError("Could not decode image bytes")
+        img = Image.fromarray(cv2.cvtColor(cv_img, cv2.COLOR_BGR2RGB))
+
+    else:
+        raise TypeError(
+            f"image_input must be PIL.Image, np.ndarray, or bytes; got {type(image_input)}"
+        )
+
+    device = next(model.parameters()).device
+    W_orig, H_orig = img.size
+
+    logging.debug(f"current image size: {W_orig}, {H_orig}")
 
     transform = T.Compose([
         T.Grayscale(1),
@@ -152,11 +310,28 @@ def multi_scale_detect_from_bytes(
 
     for scale in scales:
         W_scaled, H_scaled = int(W_orig * scale), int(H_orig * scale)
-        image_scaled = image_orig.resize((W_scaled, H_scaled), Image.BILINEAR)
+        image_scaled = img.resize((W_scaled, H_scaled), Image.BILINEAR)
 
         for y in range(0, H_scaled - window_size + 1, stride):
             for x in range(0, W_scaled - window_size + 1, stride):
-                crop = image_scaled.crop((x, y, x + window_size, y + window_size))
+
+                crop = image_scaled.crop((
+                    x + offset,
+                    y + offset,
+                    x + offset + window_size,
+                    y + offset + window_size
+                ))
+
+                # -------------------------
+                # DEBUG: show window
+                # -------------------------
+                if debug:
+                    crop_np = np.array(crop)          # RGB
+                    crop_np = cv2.cvtColor(crop_np, cv2.COLOR_RGB2BGR)
+                    cv2.imshow("Sliding Window", crop_np)
+                    cv2.waitKey(300)                  # 1 second
+                    cv2.destroyWindow("Sliding Window")
+
                 tensor = transform(crop).unsqueeze(0).to(device)
 
                 with torch.no_grad():
@@ -178,7 +353,11 @@ def multi_scale_detect_from_bytes(
 
     detections_nms = non_max_suppression(detections)
 
-    return detections_nms, image_orig
+    if debug:
+        cv2.destroyAllWindows()
+
+    return detections_nms, img
+
 
 def load_default_grid():
     with open("default_grid.json", "r") as f:
@@ -187,20 +366,24 @@ def detections_to_grid(detections, image_width, image_height):
     grid = load_default_grid()
     grid = json.loads(json.dumps(grid))  # deep copy
 
-    cell_w = image_width / 15
-    cell_h = image_height / 15
+    offset = 25
+
+    cell_w = (image_width - offset)/ 15
+    cell_h = (image_height - offset) / 15
 
     for d in detections:
+        logging.debug("Found the following detection: " + str(d) )
         x, y = d["x"], d["y"]
         cls = d["symbol_class"]
 
-        col = int(x // cell_w) + 1
-        row = int(y // cell_h) + 1
+        # remember // is floor division
+        col = int((x + offset) // (cell_w )) + 1
+        row = int((y + offset)// (cell_h )) + 1
 
         # Safety check
         if 1 <= row <= 15 and 1 <= col <= 15:
-            grid[str(row)][str(col)]["val"] = class_to_letter(cls)
-            grid[str(row)][str(col)]["bold"] = True
+            grid[str(col)][str(row)]["val"] = class_to_letter(cls)
+            grid[str(col)][str(row)]["bold"] = True
 
     return grid
 
@@ -210,25 +393,10 @@ def class_to_letter(cls):
         return chr(ord("A") + cls - 1)
     return ""
 
+
+
 if __name__ == "__main__":
     logging.basicConfig(
         level=logging.DEBUG,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
-    image_path = "./test_images/test1.jpg"
-    processed_image = test_find_play_area(image_path, threshold_for_binarization=200, thresholding_mode=False)
-    #find_play_area(image_bytes, threshold_for_binarization=t, thresholding_mode=False)
-    detections, annotated = multi_scale_detect_from_bytes(
-        load_model(),
-        image_bytes=processed_image,
-        window_size=64,
-        stride=8,  # small stride → more accurate
-        scales=[0.75, 0.85, 1.0, 1.15, 1.25],  # covers 30–70px approx
-        threshold=0.85
-    )
-
-
-
-    print("Number of detections:", len(detections))
-    for d in detections:
-        print(d)

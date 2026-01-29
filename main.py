@@ -8,18 +8,12 @@ from typing import Dict, Any
 import base64
 import cv2
 from find_game_area import find_play_area
-from detect import multi_scale_detect_from_bytes, detections_to_grid
+from detect import multi_scale_detect, detections_to_grid
 import logging
+from grid import render_grid_analysis
+from datetime import datetime
 
-# ----------------------------------------------------
-# Dataclass example (optional use, not mandatory)
-# ----------------------------------------------------
-@dataclass
-class Cell:
-    val: str
-    background_color: str
-    font_color: str
-    bold: bool
+
 
 # ----------------------------------------------------
 # FastAPI Setup
@@ -28,7 +22,12 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -52,6 +51,7 @@ def generate_fallback_grid() -> Dict[int, Dict[int, Dict[str, Any]]]:
                 "val": "",
                 "background-color": "white",
                 "font-color": "black",
+                "cashed": False,
                 "bold": False,
             }
             for c in range(1, 16)
@@ -62,14 +62,14 @@ def generate_fallback_grid() -> Dict[int, Dict[int, Dict[str, Any]]]:
 
 def load_default_grid() -> Dict[int, Dict[int, Dict[str, Any]]]:
     if not os.path.exists(DEFAULT_GRID_PATH):
-        print("⚠ default_grid.json not found — using fallback grid")
+        logging.warning("⚠ default_grid.json not found — using fallback grid")
         return generate_fallback_grid()
 
     try:
         with open(DEFAULT_GRID_PATH, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception as e:
-        print(f"⚠ Error loading default grid: {e}")
+        logging.warning(f"⚠ Error loading default grid: {e}")
         return generate_fallback_grid()
 
 
@@ -79,6 +79,7 @@ def load_default_grid() -> Dict[int, Dict[int, Dict[str, Any]]]:
 @app.get("/default_grid")
 def get_default_grid():
     grid = load_default_grid()
+    logging.info("Loaded default grid")
     return {"grid": grid}
 
 
@@ -118,9 +119,10 @@ async def upload_foto(
     # MODE 2: final detection
     # ---------------------------------
     logging.debug("There is a Threshold and that's: " + str(threshold))
-    detections, image = multi_scale_detect_from_bytes(
+    processed = find_play_area(image_bytes, threshold_for_binarization=threshold, thresholding_mode=False)
+    detections, image = multi_scale_detect(
         model=load_model(),
-        image_bytes=image_bytes,
+        image_input=processed,
         threshold=0.85
     )
 
@@ -149,24 +151,45 @@ async def analyze_board(
     }
     """
 
-    grid = payload.get("grid", {})
+    grid_data = payload.get("grid", {})
 
+    print(grid_data)
+    print(type(grid_data))
 
-    with open("grid_sample1ok.json", "w", encoding="utf-8") as f:
-        json.dump(grid, f, indent=4)
 
     letters = payload.get("letters", "")
 
-    logging.debug("Received the grind: " + str(grid))
+    logging.debug("Received the grind: " + str(grid_data))
     logging.debug("Received the letters: " + letters)
 
-    return {
+    results = render_grid_analysis(grid_data,letters)
+
+    payload = {
         "status": "OK",
         "message": "Board analyzed successfully",
         "letters_received": letters,
-        "grid_cell_count": sum(len(row) for row in grid.values())
+        "results": results["results"],
+        "status_messages" : results["status_messages"]
     }
 
+    return payload
+
+
+
+# ----------------------------------------------------
+# Health Check Endpoint
+# ----------------------------------------------------
+@app.get("/health", tags=["status"])
+async def health_status():
+    """
+    Simple health check endpoint.
+    Returns OK if the server is running.
+    """
+    return {
+        "status": "OK",
+        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "message": "Server is running"
+    }
 
 # ----------------------------------------------------
 # Root

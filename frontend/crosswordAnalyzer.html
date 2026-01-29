@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+  <head>
     <meta charset="UTF-8" />
     <title>Crossword Game Analyzer</title>
 
@@ -10,11 +10,11 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
     />
 
-    <!-- React + ReactDOM -->
+    <!-- React -->
     <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
 
-    <!-- Babel for JSX -->
+    <!-- Babel -->
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
     <style>
@@ -25,283 +25,330 @@
         font-size: 18px;
       }
     </style>
-</head>
+  </head>
 
-<body class="bg-light">
+  <body class="bg-light">
+    <div class="container my-4">
+      <div id="app"></div>
+    </div>
 
-<div class="container my-4">
-    <div id="app"></div>
-</div>
+    <script type="text/babel">
+      // ------------------------------------------------------
+      // CONFIG
+      // ------------------------------------------------------
+      const BASE_URL = "http://127.0.0.1:8000";
 
-<script type="text/babel">
+      // ------------------------------------------------------
+      // APP
+      // ------------------------------------------------------
+      function App() {
+        const [grid, setGrid] = React.useState({});
+        const [file, setFile] = React.useState(null);
+        const [letters, setLetters] = React.useState("");
+        const [imageOptions, setImageOptions] = React.useState([]);
+        const [statusMessages, setStatusMessages] = React.useState([]);
 
-// ------------------------------------------------------
-// CONFIG
-// ------------------------------------------------------
-const BASE_URL = "http://localhost:8000";   // <-- Change if needed
+        const [analysisResults, setAnalysisResults] = React.useState([]);
+        const [currentIndex, setCurrentIndex] = React.useState(0);
+        const [mode, setMode] = React.useState("edit"); // edit | analyzing | results
 
+        // ----------------------------------------------------
+        // LOAD DEFAULT GRID
+        // ----------------------------------------------------
+        React.useEffect(() => {
+          fetch(`${BASE_URL}/default_grid`)
+            .then((res) => res.json())
+            .then((data) => setGrid(data.grid))
+            .catch(console.error);
+        }, []);
 
+        // ----------------------------------------------------
+        // IMAGE UPLOAD
+        // ----------------------------------------------------
+        const handleSubmit = () => {
+          if (!file) return alert("Upload an image first");
 
-// ------------------------------------------------------
-// MAIN APP
-// ------------------------------------------------------
-function App() {
-  const [grid, setGrid] = React.useState({});
-  const [file, setFile] = React.useState(null);
-  
-  const [letters, setLetters] = React.useState("");
-  const [imageOptions, setImageOptions] = React.useState([]);
-const [selectedThreshold, setSelectedThreshold] = React.useState(null);
+          const formData = new FormData();
+          formData.append("file", file);
 
+          fetch(`${BASE_URL}/upload_foto`, {
+            method: "POST",
+            body: formData,
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              if (data.grid) setGrid(data.grid);
+              if (data.versions) setImageOptions(data.versions);
+            })
+            .catch(console.error);
+        };
 
-  // ----------------------------------------------------
-  // Load default grid ON PAGE LOAD
-  // ----------------------------------------------------
-  React.useEffect(() => {
-    fetch(`${BASE_URL}/default_grid`)
-      .then(res => res.json())
-      .then(data => setGrid(data.grid))
-      .catch(err => console.error("Error loading default grid:", err));
-  }, []);
+        const handleSelectVersion = (threshold) => {
+          const formData = new FormData();
+          formData.append("file", file);
+          formData.append("threshold", threshold);
 
+          fetch(`${BASE_URL}/upload_foto`, {
+            method: "POST",
+            body: formData,
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              if (data.grid) {
+                setGrid(data.grid);
+                setImageOptions([]);
+              }
+            })
+            .catch(console.error);
+        };
 
-  // ----------------------------------------------------
-  // HANDLE SUBMIT (UPLOAD IMAGE)
-  // ----------------------------------------------------
-const handleSubmit = () => {
-  if (!file) {
-    alert("Please upload an image first.");
-    return;
-  }
+        // ----------------------------------------------------
+        // ANALYZE
+        // ----------------------------------------------------
+        const handleAnalyze = () => {
+          setMode("analyzing");
 
-  const formData = new FormData();
-  formData.append("file", file);
+          fetch(`${BASE_URL}/analyze`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ grid, letters }),
+          })
+            .then((res) => res.json())
+            .then((data) => {
+              setAnalysisResults(data.results || []);
+              setStatusMessages(data.status_messages || []);
+              setCurrentIndex(0);
+              setMode("results");
+            })
+            .catch(() => setMode("edit"));
+        };
 
-  fetch(`${BASE_URL}/upload_foto`, {
-    method: "POST",
-    body: formData
-  })
-    .then(res => res.json())
-    .then(data => {
-      // Update grid
-      if (data.grid) {
-        setGrid(data.grid);
-      }
+        // ----------------------------------------------------
+        // GRID RENDERERS
+        // ----------------------------------------------------
+        const renderGridFromData = (gridData) => {
+          const rows = []; // outer rows array
 
-      // Add image options (3 versions)
-      if (data.versions) {
-        setImageOptions(data.versions);
-      }
-    })
-    .catch(err => console.error(err));
-};
+          for (let r = 1; r <= 15; r++) {
+            const cols = []; // columns for this row
 
+            for (let c = 1; c <= 15; c++) {
+              const cell = gridData?.[c]?.[r] ?? {
+                val: "",
+                "background-color": "white",
+                "font-color": "black",
+                bold: false,
+              };
 
-  // ----------------------------------------------------
-  // HANDLE ANALYZE
-  // ----------------------------------------------------
-  const handleAnalyze = () => {
-    fetch(`${BASE_URL}/analyze`, {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        grid,
-        letters
-      })
-    })
-    .then(res => res.json())
-    .then(data => {
-      console.log("Analyze result:", data);
-      alert("Analyze request sent. Check console.");
-    });
-  };
+              cols.push(
+                <input
+                  key={`cell-${c}-${r}`}
+                  maxLength="1"
+                  disabled={mode !== "edit"}
+                  className="board-cell border"
+                  style={{
+                    backgroundColor: cell["background-color"],
+                    color: cell["font-color"],
+                    fontWeight: cell.bold ? "bold" : "normal",
+                  }}
+                  value={cell.val ?? ""}
+                  onChange={(e) => {
+                    if (mode !== "edit") return;
 
-  // ----------------------------------------------------
-  // HANDLE Selected version
-  // ----------------------------------------------------
+                    const raw = e.target.value;
+                    const letter = raw.slice(-1).toUpperCase();
+                    if (!/[A-Z]/.test(letter) && letter !== "") return;
 
-const handleSelectVersion = (threshold) => {
-  if (!file) {
-    alert("Original image file not found.");
-    return;
-  }
+                    setGrid((prev) => ({
+                      ...prev,
+                      [c]: {
+                        ...(prev[c] || {}),
+                        [r]: {
+                          ...(prev[c]?.[r] || cell),
+                          val: letter,
+                        },
+                      },
+                    }));
+                  }}
+                />
+              );
+            }
 
-  const formData = new FormData();
-  formData.append("file", file);           // ORIGINAL image
-  formData.append("threshold", threshold); // Selected option
+            rows.push(
+              <div key={`row-${r}`} className="d-flex justify-content-center">
+                {cols}
+              </div>
+            );
+          }
 
-  fetch(`${BASE_URL}/upload_foto`, {
-    method: "POST",
-    body: formData
-  })
-    .then(res => res.json())
-    .then(data => {
-      if (data.mode === "final" && data.grid) {
-        setGrid(data.grid);
-        setImageOptions([]); // hide preview images
-      }
-    })
-    .catch(err => console.error(err));
-};
+          return rows;
+        };
 
-  // ----------------------------------------------------
-  // RENDER GRID
-  // ----------------------------------------------------
-  const renderGrid = () => {
-    if (!grid || Object.keys(grid).length === 0) return <p>Loading grid...</p>;
+        const renderStatusMessages = () => (
+          <div className="my-4">
+            {statusMessages.map((msg, idx) => (
+              <div key={idx} className="alert alert-warning">
+                {msg}
+              </div>
+            ))}
 
-    const rows = [];
+            <div className="text-center mt-4">
+              <button
+                className="btn btn-danger"
+                onClick={() => window.location.reload()}
+              >
+                New Analysis
+              </button>
+            </div>
+          </div>
+        );
 
-    for (let r = 1; r <= 15; r++) {
-      const cols = [];
+        const renderEditableGrid = () => renderGridFromData(grid);
 
-      for (let c = 1; c <= 15; c++) {
-        const cell = grid[r][c];
+        // ----------------------------------------------------
+        // SPINNER
+        // ----------------------------------------------------
+        const renderSpinner = () => (
+          <div
+            className="d-flex justify-content-center align-items-center"
+            style={{ height: "60vh" }}
+          >
+            <div
+              className="spinner-border text-primary"
+              style={{ width: "5rem", height: "5rem" }}
+            />
+          </div>
+        );
 
-        cols.push(
-          <input
-            key={`cell-${r}-${c}`}
-            maxLength="1"
-            className="board-cell border"
-            style={{
-              backgroundColor: cell["background-color"],
-              color: cell["font-color"],
-              fontWeight: cell.bold ? "bold" : "normal"
-            }}
-            value={cell.val}
-            onChange={(e) => {
-  const raw = e.target.value;
-  const last = raw.slice(-1);               // last char or ""
-  const upper = last.toUpperCase();
-  const letter = /[A-Z]/.test(upper) ? upper : ""; // allow only A-Z
+        // ----------------------------------------------------
+        // RESULTS CAROUSEL
+        // ----------------------------------------------------
+        const renderResults = () => {
+          if (!analysisResults.length) return null;
+          const res = analysisResults[currentIndex];
 
-  setGrid(prev => {
-    const prevRow = prev[r] || {};
-    const prevCell = (prevRow[c]) || {
-      val: "",
-      "background-color": "white",
-      "font-color": "black",
-      bold: false
-    };
+          return (
+            <div className="text-center">
+              <h4>
+                Result {currentIndex + 1} / {analysisResults.length}
+              </h4>
 
-    return {
-      ...prev,
-      [r]: {
-        ...prevRow,
-        [c]: {
-          ...prevCell,
-          val: letter
-        }
-      }
-    };
-  });
-}}
+              <p>
+                <strong>Word:</strong> {res.word}
+                <br />
+                <strong>Tiles:</strong> {res.tiles.join(", ")}
+                <br />
+                <strong>Points / tile:</strong> {res.points_per_tile}
+              </p>
 
-          />
+              {res.highlights && (
+                <pre className="alert alert-info text-start d-inline-block">
+                  {res.highlights}
+                </pre>
+              )}
+
+              <div className="my-4">{renderGridFromData(res.grid)}</div>
+
+              <div className="d-flex justify-content-center gap-3">
+                <button
+                  className="btn btn-outline-secondary"
+                  disabled={currentIndex === 0}
+                  onClick={() => setCurrentIndex((i) => i - 1)}
+                >
+                  ◀ Prev
+                </button>
+                <button
+                  className="btn btn-outline-secondary"
+                  disabled={currentIndex === analysisResults.length - 1}
+                  onClick={() => setCurrentIndex((i) => i + 1)}
+                >
+                  Next ▶
+                </button>
+              </div>
+
+              <div className="mt-4">
+                <button
+                  className="btn btn-danger"
+                  onClick={() => window.location.reload()}
+                >
+                  New Analysis
+                </button>
+              </div>
+            </div>
+          );
+        };
+
+        // ----------------------------------------------------
+        // MAIN RENDER
+        // ----------------------------------------------------
+        return (
+          <div>
+            <h1 className="text-center mb-4">Crossword Game Analyzer</h1>
+
+            {mode === "edit" && (
+              <>
+                <div className="mb-3">
+                  <input
+                    type="file"
+                    className="form-control"
+                    onChange={(e) => setFile(e.target.files[0])}
+                  />
+                </div>
+
+                <button className="btn btn-primary mb-4" onClick={handleSubmit}>
+                  Submit Image
+                </button>
+
+                {imageOptions.length > 0 && (
+                  <div className="d-flex gap-3 mb-4">
+                    {imageOptions.map((opt, i) => (
+                      <div key={i} className="text-center">
+                        <img
+                          src={`data:image/png;base64,${opt.image_b64}`}
+                          width="200"
+                        />
+                        <button
+                          className="btn btn-outline-primary mt-2"
+                          onClick={() => handleSelectVersion(opt.threshold)}
+                        >
+                          Threshold {opt.threshold}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {renderEditableGrid()}
+
+                <div className="mt-3">
+                  <input
+                    className="form-control"
+                    placeholder="Playable letters"
+                    value={letters}
+                    onChange={(e) => setLetters(e.target.value)}
+                  />
+                </div>
+
+                <button
+                  className="btn btn-success mt-3"
+                  onClick={handleAnalyze}
+                >
+                  Analyze
+                </button>
+              </>
+            )}
+
+            {mode === "analyzing" && renderSpinner()}
+            {mode === "results" &&
+              (analysisResults.length > 0
+                ? renderResults()
+                : renderStatusMessages())}
+          </div>
         );
       }
 
-      rows.push(
-        <div key={`row-${r}`} className="d-flex">
-          {cols}
-        </div>
-      );
-    }
-
-    return rows;
-  };
-
-
-  // ----------------------------------------------------
-  // FRONTEND LAYOUT
-  // ----------------------------------------------------
-  return (
-    <div>
-      <h1 className="mb-4 text-center">Crossword Game Analyzer</h1>
-
-      {/* Upload Section */}
-      <div className="d-flex align-items-end mb-4">
-        <div className="me-3 flex-grow-1">
-          <label className="form-label">
-            Upload a photo of the current boardgame status (only the American version is valid)
-          </label>
-          <input
-            type="file"
-            accept="image/png, image/jpeg"
-            className="form-control"
-            onChange={(e) => setFile(e.target.files[0])}
-          />
-        </div>
-        <button className="btn btn-primary" onClick={handleSubmit}>
-          Submit
-        </button>
-      </div>
-
-{imageOptions.length > 0 && (
-  <div className="my-4">
-    <h4>Select the best auto-processed version:</h4>
-    <div className="d-flex gap-3">
-      {imageOptions.map((opt, idx) => (
-        <div key={idx} className="border p-2 text-center">
-          <img
-            src={`data:image/png;base64,${opt.image_b64}`}
-            style={{ width: "200px", border: "1px solid #ccc" }}
-          />
-          <div className="mt-2">
-            <button
-              className="btn btn-outline-primary"
-              onClick={() => handleSelectVersion(opt.threshold)}
-            >
-              Select (threshold {opt.threshold})
-            </button>
-          </div>
-        </div>
-      ))}
-    </div>
-  </div>
-)}
-
-{selectedThreshold !== null && (
-  <div className="alert alert-success">
-    Selected threshold: <strong>{selectedThreshold}</strong>
-  </div>
-)}
-
-      {/* GRID */}
-      <div className="mb-5">
-        {renderGrid()}
-      </div>
-
-      {/* Letters Input */}
-      <div className="mb-3">
-        <label className="form-label">Current playable letters</label>
-        <input
-          type="text"
-          maxLength="20"
-          className="form-control"
-          placeholder="Enter up to seven letters"
-          value={letters}
-          onChange={(e) => setLetters(e.target.value)}
-        />
-        <div className="form-text">
-          You can enter all the letters together without spaces.
-        </div>
-      </div>
-
-      {/* Analyze button */}
-      <button className="btn btn-success" onClick={handleAnalyze}>
-        Analyze
-      </button>
-    </div>
-  );
-}
-
-
-// ------------------------------------------------------
-// RENDER APP
-// ------------------------------------------------------
-ReactDOM.createRoot(document.getElementById("app")).render(<App />);
-</script>
-
-</body>
+      // ------------------------------------------------------
+      ReactDOM.createRoot(document.getElementById("app")).render(<App />);
+    </script>
+  </body>
 </html>

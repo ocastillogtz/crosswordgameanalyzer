@@ -4,25 +4,38 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="94f7d952-0362-4291-8da8-b185e2779531" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/crossword_game_analysis.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/data_train_and_val.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/default_grid.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/detect.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/find_game_area.py" afterDir="false" />
+    <list default="true" id="94f7d952-0362-4291-8da8-b185e2779531" name="Changes" comment="working backend. Created an object for the game grid. Added some unittest cases. I know this commit is awfully disorganized.">
+      <change afterPath="$PROJECT_DIR$/all_purpose.py" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/gen_background_images.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/nnetwork.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/run_backend.sh" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/grid_sample1ok.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/grid_sample2.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/grid_sample3ng.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/grid_sample_complex_hit.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/grid_sample_complex_hit_test_disjoint_hits.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/grid_sample_disjoint_simple_hit.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/grid_sample_disjoint_simple_hit_test_cashed_or_not.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/grid_sample_empty.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/grid_sample_even_complexer_hit.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/grid_sample_skip_hit_test.json" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/grid_sample_test_very_high_score.json" afterDir="false" />
       <change afterPath="$PROJECT_DIR$/single_letters/letter_z/z3.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/symbol_cnn.pth" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/train_and_val.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/try.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/test_image_processing.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/analyze_game.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/data_train_and_val.py" beforeDir="false" afterPath="$PROJECT_DIR$/data_train_and_val.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/detect.py" beforeDir="false" afterPath="$PROJECT_DIR$/detect.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/find_game_area.py" beforeDir="false" afterPath="$PROJECT_DIR$/find_game_area.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/config.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/crosswordAnalyzer.html" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/crosswordAnalyzer.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/crosswordAnalyzer.jsx" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/grid.py" beforeDir="false" afterPath="$PROJECT_DIR$/grid.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/nnetwork.py" beforeDir="false" afterPath="$PROJECT_DIR$/nnetwork.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/symbol_cnn.pth" beforeDir="false" afterPath="$PROJECT_DIR$/symbol_cnn.pth" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/test_analyze_game.py" beforeDir="false" afterPath="$PROJECT_DIR$/test_analyze_game.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/test_grid.py" beforeDir="false" afterPath="$PROJECT_DIR$/test_grid.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/test_word_universe.py" beforeDir="false" afterPath="$PROJECT_DIR$/test_word_universe.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/word_universe.py" beforeDir="false" afterPath="$PROJECT_DIR$/word_universe.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -39,34 +52,90 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;ocastillogtz&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/ocastillogtz/crosswordgameanalyzer.git&quot;,
+    &quot;accountId&quot;: &quot;9021c4e4-5ebc-43be-88cc-e49e861d9b1b&quot;
+  }
+}</component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 3
 }</component>
   <component name="ProjectId" id="36Fzino6ciS3h7aSnUvzDGt72Kd" />
-  <component name="ProjectLevelVcsManager" settingsEditedManually="true" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
   <component name="PropertiesComponent">{
   &quot;keyToString&quot;: {
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_complex_hit.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_complex_hit_1.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_complex_hit_2.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_complex_hit_3.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_complex_hits.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_eval_hit.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_eval_hit_1.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_eval_hit_2.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_eval_hit_3.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_find_all_hits.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_find_all_hits_include_disjoint_chains.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_find_hit_position.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_find_hits_first_move.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_find_hits_with_constrain.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_find_hits_with_constrain_3.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_find_hits_with_constrain_4.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_find_hits_with_constrain_5.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_analyze_game.TestAnalyzeGame.test_get_single_chains_from_disjoint_pre_complex_hits.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_add_hit_to_grid.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_add_hit_to_grid_1.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_add_hit_to_grid_2.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_collapse_words.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_complex_hits.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_evaluate_validity_of_hit.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_get_chain.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_get_list_of_chain_cells_with_not_cashed_elements_1.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_if_ng_grid_from_file_is_not_valid.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_is_grid_wordwise_valid.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_is_hit_positionally_valid.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_grid.TestGridValidity.test_single_isolated_letter_is_invalid.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_image_processing.TestAnalyzeGame.test_find_play_area_smoke.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_image_processing.TestAnalyzeGame.test_processing_image_to_grid.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_word_universe.TestWordUniverseLoading.test_complex_hits.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_word_universe.TestWordUniverseLoading.test_load_word_universe_for_lookup.executor&quot;: &quot;Run&quot;,
+    &quot;Python tests.Python tests for test_word_universe.TestWordUniverseLoading.test_word_universe_for_regex_hits.executor&quot;: &quot;Run&quot;,
+    &quot;Python.analyze_game.executor&quot;: &quot;Run&quot;,
+    &quot;Python.classes.executor&quot;: &quot;Run&quot;,
     &quot;Python.data_train_and_val.executor&quot;: &quot;Run&quot;,
     &quot;Python.detect.executor&quot;: &quot;Run&quot;,
     &quot;Python.find_game_area.executor&quot;: &quot;Run&quot;,
     &quot;Python.gen_background_images.executor&quot;: &quot;Run&quot;,
+    &quot;Python.grid (1).executor&quot;: &quot;Run&quot;,
     &quot;Python.train_and_val.executor&quot;: &quot;Run&quot;,
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;SHELLCHECK.PATH&quot;: &quot;C:\\Users\\omar_\\AppData\\Roaming\\JetBrains\\PyCharmCE2024.1\\plugins\\Shell Script\\shellcheck.exe&quot;,
     &quot;git-widget-placeholder&quot;: &quot;master&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/omar_&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/omar_/Documents/github/crossword_game_analysis&quot;,
     &quot;settings.editor.selected.configurable&quot;: &quot;com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable&quot;
   }
 }</component>
   <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\omar_\Documents\github\crossword_game_analysis" />
+    </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\omar_\Documents\github\crossword_game_analysis\word_universe" />
       <recent name="C:\Users\omar_\Documents\github\crossword_game_analysis" />
     </key>
   </component>
-  <component name="RunManager" selected="Python.find_game_area">
+  <component name="RunManager" selected="Python tests.Python tests for test_image_processing.TestAnalyzeGame.test_processing_image_to_grid">
     <configuration name="detect" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="crossword_game_analysis" />
       <option name="ENV_FILES" value="" />
@@ -81,28 +150,6 @@
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/detect.py" />
-      <option name="PARAMETERS" value="" />
-      <option name="SHOW_COMMAND_LINE" value="false" />
-      <option name="EMULATE_TERMINAL" value="false" />
-      <option name="MODULE_MODE" value="false" />
-      <option name="REDIRECT_INPUT" value="false" />
-      <option name="INPUT_FILE" value="" />
-      <method v="2" />
-    </configuration>
-    <configuration name="find_game_area" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
-      <module name="crossword_game_analysis" />
-      <option name="ENV_FILES" value="" />
-      <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="PARENT_ENVS" value="true" />
-      <envs>
-        <env name="PYTHONUNBUFFERED" value="1" />
-      </envs>
-      <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
-      <option name="IS_MODULE_SDK" value="true" />
-      <option name="ADD_CONTENT_ROOTS" value="true" />
-      <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/find_game_area.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -155,28 +202,43 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
-    <configuration name="run_backend.sh" type="ShConfigurationType" temporary="true">
-      <option name="SCRIPT_TEXT" value="" />
-      <option name="INDEPENDENT_SCRIPT_PATH" value="true" />
-      <option name="SCRIPT_PATH" value="$PROJECT_DIR$/run_backend.sh" />
-      <option name="SCRIPT_OPTIONS" value="" />
-      <option name="INDEPENDENT_SCRIPT_WORKING_DIRECTORY" value="true" />
-      <option name="SCRIPT_WORKING_DIRECTORY" value="$PROJECT_DIR$" />
-      <option name="INDEPENDENT_INTERPRETER_PATH" value="true" />
-      <option name="INTERPRETER_PATH" value="bash" />
+    <configuration name="Python tests for test_image_processing.TestAnalyzeGame.test_find_play_area_smoke" type="tests" factoryName="Autodetect" temporary="true" nameIsGenerated="true">
+      <module name="crossword_game_analysis" />
+      <option name="ENV_FILES" value="" />
       <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="EXECUTE_IN_TERMINAL" value="true" />
-      <option name="EXECUTE_SCRIPT_FILE" value="true" />
-      <envs />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="_new_additionalArguments" value="&quot;&quot;" />
+      <option name="_new_target" value="&quot;test_image_processing.TestAnalyzeGame.test_find_play_area_smoke&quot;" />
+      <option name="_new_targetType" value="&quot;PYTHON&quot;" />
+      <method v="2" />
+    </configuration>
+    <configuration name="Python tests for test_image_processing.TestAnalyzeGame.test_processing_image_to_grid" type="tests" factoryName="Autodetect" temporary="true" nameIsGenerated="true">
+      <module name="crossword_game_analysis" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="_new_additionalArguments" value="&quot;&quot;" />
+      <option name="_new_target" value="&quot;test_image_processing.TestAnalyzeGame.test_processing_image_to_grid&quot;" />
+      <option name="_new_targetType" value="&quot;PYTHON&quot;" />
       <method v="2" />
     </configuration>
     <recent_temporary>
       <list>
-        <item itemvalue="Shell Script.run_backend.sh" />
-        <item itemvalue="Python.find_game_area" />
-        <item itemvalue="Python.detect" />
+        <item itemvalue="Python tests.Python tests for test_image_processing.TestAnalyzeGame.test_processing_image_to_grid" />
         <item itemvalue="Python.train_and_val" />
         <item itemvalue="Python.gen_background_images" />
+        <item itemvalue="Python.detect" />
+        <item itemvalue="Python tests.Python tests for test_image_processing.TestAnalyzeGame.test_find_play_area_smoke" />
       </list>
     </recent_temporary>
   </component>
@@ -196,6 +258,28 @@
       <option name="presentableId" value="Default" />
       <updated>1764617236857</updated>
     </task>
+    <task id="LOCAL-00001" summary="Initial commit">
+      <option name="closed" value="true" />
+      <created>1765875297246</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1765875297246</updated>
+    </task>
+    <task id="LOCAL-00002" summary="working backend. Created an object for the game grid. Added some unittest cases. I know this commit is awfully disorganized.">
+      <option name="closed" value="true" />
+      <created>1766933652562</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1766933652562</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="Initial commit" />
+    <MESSAGE value="working backend. Created an object for the game grid. Added some unittest cases. I know this commit is awfully disorganized." />
+    <option name="LAST_COMMIT_MESSAGE" value="working backend. Created an object for the game grid. Added some unittest cases. I know this commit is awfully disorganized." />
   </component>
 </project>

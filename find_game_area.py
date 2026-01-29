@@ -3,7 +3,7 @@ import numpy as np
 import logging
 from typing import Optional, Tuple
 
-logger = logging.getLogger(__name__)
+
 
 #_# General parameters
 MAX_BRIGHTNESS = 255
@@ -113,8 +113,8 @@ def find_play_area(
         Warped play area image or None if detection fails.
     """
 
-    logger.debug("Starting find_play_area")
-    logger.debug(
+    logging.debug("Starting find_play_area")
+    logging.debug(
         "Params: brightness=%s, gaussian_blur_mask_size=%s, threshold=%s, "
         "test_mode=%s, thresholding_mode=%s",
         brightness,
@@ -128,14 +128,14 @@ def find_play_area(
     # Decode image
     # -------------------------
     if not isinstance(image_bytes, (bytes, bytearray)):
-        logger.error("image_bytes must be bytes-like, got %s", type(image_bytes))
+        logging.error("image_bytes must be bytes-like, got %s", type(image_bytes))
         return None
 
     nparr = np.frombuffer(image_bytes, np.uint8)
     img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
 
     if img is None:
-        logger.error("Image bytes could not be decoded")
+        logging.error("Image bytes could not be decoded")
         return None
 
     # -------------------------
@@ -146,7 +146,7 @@ def find_play_area(
     kernel = _validate_gaussian_kernel(
         gaussian_blur_mask_size, "gaussian_blur_mask_size"
     )
-    logger.debug("Using GaussianBlur kernel: %s", kernel)
+    logging.debug("Using GaussianBlur kernel: %s", kernel)
 
     gray = cv2.GaussianBlur(gray, kernel, 0)
     gray = photoshop_brightness(gray, brightness=brightness)
@@ -163,10 +163,10 @@ def find_play_area(
     )
 
     if not contours:
-        logger.warning("No contours detected")
+        logging.warning("No contours detected")
         if test_mode:
             cv2.imshow("Thresholded Image", thresholded)
-            cv2.waitKey(0)
+            cv2.waitKey(1000)
             cv2.destroyAllWindows()
         return None
 
@@ -174,7 +174,7 @@ def find_play_area(
     # Find largest contour
     # -------------------------
     largest_contour = max(contours, key=cv2.contourArea)
-    logger.debug("Largest contour area: %s", cv2.contourArea(largest_contour))
+    logging.debug("Largest contour area: %s", cv2.contourArea(largest_contour))
 
     epsilon = 0.02 * cv2.arcLength(largest_contour, True)
     approx = cv2.approxPolyDP(largest_contour, epsilon, True)
@@ -182,7 +182,7 @@ def find_play_area(
     if len(approx) != 4:
         rect = cv2.minAreaRect(largest_contour)
         polygon = cv2.boxPoints(rect).astype(int)
-        logger.debug("Using minAreaRect fallback")
+        logging.debug("Using minAreaRect fallback")
     else:
         polygon = approx.reshape(-1, 2)
 
@@ -212,7 +212,7 @@ def find_play_area(
     )
 
     if max_side < 1:
-        logger.error("Detected region too small: %s", max_side)
+        logging.error("Detected region too small: %s", max_side)
         return None
 
     dst = np.array(
@@ -233,7 +233,7 @@ def find_play_area(
         kernel = _validate_gaussian_kernel(
             GAUSSIAN_BLUR_MASK_SIZE, "GAUSSIAN_BLUR_MASK_SIZE"
         )
-        logger.debug("Thresholding-mode Gaussian kernel: %s", kernel)
+        logging.debug("Thresholding-mode Gaussian kernel: %s", kernel)
 
         output = cv2.GaussianBlur(output, kernel, 0)
         output = photoshop_brightness(
@@ -247,40 +247,12 @@ def find_play_area(
 
         return output
 
+    if test_mode:
+        cv2.imshow("warped Image", warped)
+        cv2.waitKey(1000)
+        cv2.destroyAllWindows()
+
     return warped
-
-def test_find_play_area(
-    image_path: str,
-    brightness: int = 90,
-    gaussian_blur_mask_size: int = 5,
-    threshold_for_binarization: int = 160,
-    thresholding_mode: bool = False,
-):
-    """
-    Developer-only debug function.
-    Displays the warped play area for visual inspection.
-    """
-
-    with open(image_path, "rb") as f:
-        image_bytes = f.read()
-
-    result = find_play_area(
-        image_bytes=image_bytes,
-        brightness=brightness,
-        gaussian_blur_mask_size=gaussian_blur_mask_size,
-        threshold_for_binarization=threshold_for_binarization,
-        thresholding_mode=thresholding_mode,
-    )
-
-    if result is None:
-        print("❌ Play area not detected")
-        return
-
-    cv2.imshow("Warped Play Area", result)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
-
-    return result
 
 def draw_grid(image, cell_size=50, x_offset=0, y_offset=0,
               color=(0, 255, 0), thickness=1, show=True):
@@ -375,6 +347,3 @@ if __name__ == "__main__":
         level=logging.DEBUG,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
-    image_path = "./test_images/test1.jpg"
-
-    test_find_play_area(image_path,threshold_for_binarization=200, thresholding_mode=False)
